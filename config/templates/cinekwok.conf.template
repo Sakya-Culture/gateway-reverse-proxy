@@ -1,11 +1,3 @@
-upstream cinekwok_chn {
-    server cinekwok_chn:80;
-}
-
-upstream cinekwok_eng {
-    server cinekwok_eng:80;
-}
-
 server {
     listen 80;
     server_name ${CINEKWOK_HOST};
@@ -16,18 +8,22 @@ server {
     listen 443 ssl;
     http2 on;
     server_name ${CINEKWOK_HOST};
-    
+
     ssl_certificate /etc/nginx/certs/cinekwok.cer;
     ssl_certificate_key /etc/nginx/certs/cinekwok.key;
     include /etc/nginx/snippets/ssl-params.conf;
 
+    resolver 127.0.0.11 valid=30s ipv6=off;
+
     location / {
-        proxy_pass http://cinekwok_chn;
+        set $backend "cinekwok_chn:80";
+        proxy_pass http://$backend;
         include /etc/nginx/snippets/proxy-params.conf;
     }
 
     location /eng/ {
-        proxy_pass http://cinekwok_eng/;
+        set $backend "cinekwok_eng:80";
+        proxy_pass http://$backend/;
         include /etc/nginx/snippets/proxy-params.conf;
     }
 }

@@ -1,7 +1,3 @@
-upstream drkweb {
-    server drkweb:80;
-}
-
 server {
     listen 80;
     server_name ${FARFLUNGINFO_HOST};
@@ -12,13 +8,16 @@ server {
     listen 443 ssl;
     http2 on;
     server_name ${FARFLUNGINFO_HOST};
-    
+
     ssl_certificate /etc/nginx/certs/cinekwok.cer;
     ssl_certificate_key /etc/nginx/certs/cinekwok.key;
     include /etc/nginx/snippets/ssl-params.conf;
 
+    resolver 127.0.0.11 valid=30s ipv6=off;
+
     location / {
-        proxy_pass http://drkweb;
+        set $backend "drkweb:80";
+        proxy_pass http://$backend;
         include /etc/nginx/snippets/proxy-params.conf;
     }
 }
