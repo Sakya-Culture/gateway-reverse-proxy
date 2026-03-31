@@ -1,7 +1,3 @@
-upstream grafana_backend {
-    server ${COMMENTVERDICT_GRAFANA_CONTAINER}:${COMMENTVERDICT_GRAFANA_PORT};
-}
-
 server {
     listen 80;
     server_name ${COMMENTVERDICT_GRAFANA_HOST};
@@ -20,14 +16,18 @@ server {
     # Allow larger payloads for dashboard imports
     client_max_body_size 10m;
 
+    resolver 127.0.0.11 valid=30s ipv6=off;
+
     location / {
-        proxy_pass http://grafana_backend;
+        set $backend "${COMMENTVERDICT_GRAFANA_CONTAINER}:${COMMENTVERDICT_GRAFANA_PORT}";
+        proxy_pass http://$backend;
         include /etc/nginx/snippets/proxy-params.conf;
     }
 
     # WebSocket support for Grafana live (streaming panels)
     location /api/live/ {
-        proxy_pass http://grafana_backend;
+        set $backend "${COMMENTVERDICT_GRAFANA_CONTAINER}:${COMMENTVERDICT_GRAFANA_PORT}";
+        proxy_pass http://$backend;
         include /etc/nginx/snippets/proxy-params.conf;
     }
 }

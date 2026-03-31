@@ -1,7 +1,3 @@
-upstream commentverdict_test_backend {
-    server ${COMMENTVERDICT_TEST_CONTAINER}:${COMMENTVERDICT_TEST_PORT};
-}
-
 server {
     listen 80;
     server_name ${COMMENTVERDICT_TEST_HOST};
@@ -17,8 +13,11 @@ server {
     ssl_certificate_key /etc/nginx/certs/commentverdict.com.key;
     include /etc/nginx/snippets/ssl-params.conf;
 
+    resolver 127.0.0.11 valid=30s ipv6=off;
+
     location / {
-        proxy_pass http://commentverdict_test_backend;
+        set $backend "${COMMENTVERDICT_TEST_CONTAINER}:${COMMENTVERDICT_TEST_PORT}";
+        proxy_pass http://$backend;
         include /etc/nginx/snippets/proxy-params.conf;
         proxy_read_timeout 90;
     }
