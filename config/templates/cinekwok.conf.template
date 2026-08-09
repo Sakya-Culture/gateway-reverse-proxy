@@ -15,10 +15,29 @@ server {
 
     resolver 127.0.0.11 valid=30s ipv6=off;
 
+    # Films are streamed straight from disk; never buffer them in nginx.
+    client_max_body_size 1m;
+
     location / {
         set $backend "cinekwok_chn:80";
         proxy_pass http://$backend;
         include /etc/nginx/snippets/proxy-params.conf;
+    }
+
+    # Admin film uploads arrive one chunk at a time. Each chunk is a normal
+    # POST, so only the chunk ceiling has to fit here - not the whole film.
+    # Request buffering is off so a chunk streams through to Apache instead of
+    # being spooled to nginx's disk first.
+    location /api/filmupload/ {
+        set $backend "cinekwok_chn:80";
+        proxy_pass http://$backend;
+        include /etc/nginx/snippets/proxy-params.conf;
+
+        client_max_body_size 72m;
+        client_body_timeout 600s;
+        proxy_request_buffering off;
+        proxy_read_timeout 600s;
+        proxy_send_timeout 600s;
     }
 
     location /eng/ {
