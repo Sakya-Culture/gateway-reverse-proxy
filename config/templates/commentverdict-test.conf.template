@@ -19,6 +19,7 @@ server {
         set $backend "${COMMENTVERDICT_TEST_CONTAINER}:${COMMENTVERDICT_TEST_PORT}";
         proxy_pass http://$backend;
         include /etc/nginx/snippets/proxy-params.conf;
-        proxy_read_timeout 90;
+        # Test API fronts long-running agent/LLM calls; 90s was cutting them off.
+        proxy_read_timeout 300;
     }
 }
