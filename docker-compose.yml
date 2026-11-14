@@ -12,6 +12,9 @@ services:
       - ./config/templates:/etc/nginx/templates
       - ./config/snippets:/etc/nginx/snippets
       - ./ssl:/etc/nginx/certs
+      # Let's Encrypt certificates and challenge files, written by the certbot service below.
+      - ./letsencrypt:/etc/letsencrypt:ro
+      - ./acme:/var/www/acme:ro
     environment:
       - NGINX_ENVSUBST_OUTPUT_DIR=/etc/nginx/conf.d
       - CINEKWOK_HOST=cinekwok.com
@@ -26,6 +29,42 @@ services:
       - COMMENTVERDICT_GRAFANA_CONTAINER=commentverdict-grafana-prod
       - COMMENTVERDICT_GRAFANA_HOST=grafana.commentverdict.com
       - COMMENTVERDICT_GRAFANA_PORT=3000
+      - MARKETPLACE_RADAR_CONTAINER=marketplace-radar-web
+      - MARKETPLACE_RADAR_HOST=tokeniz.si
+      - MARKETPLACE_RADAR_PORT=3000
+
+  # Obtains and renews Let's Encrypt certificates for the hosts in CERT_HOSTS
+  # (those whose template reads its certificate from /etc/letsencrypt). It
+  # tries every 15 minutes until a host has one, then checks twice a day and
+  # renews in the last 30 days. The files are handed to nginx's user (101),
+  # because nginx reads these certificates from its worker processes.
+  certbot:
+    image: certbot/certbot:latest
+    container_name: gateway-certbot
+    restart: unless-stopped
+    depends_on:
+      - nginx-proxy
+    volumes:
+      - ./letsencrypt:/etc/letsencrypt
+      - ./acme:/var/www/acme
+    environment:
+      - CERT_HOSTS=tokeniz.si
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        trap exit TERM
+        while :; do
+          wait=12h
+          for host in $$CERT_HOSTS; do
+            certbot certonly --webroot -w /var/www/acme -d "$$host" --non-interactive --agree-tos \
+              --register-unsafely-without-email --keep-until-expiring --quiet \
+              || echo "no certificate for $$host; see the lines above"
+            [ -e "/etc/letsencrypt/live/$$host/fullchain.pem" ] || wait=15m
+          done
+          chown -R 101:101 /etc/letsencrypt/live /etc/letsencrypt/archive 2>/dev/null
+          sleep $$wait & wait $$!
+        done
 
 networks:
   shared_proxy_network:

@@ -1,0 +1,42 @@
+# Marketplace Radar (jintaolong/marketplace-radar-portal). Its frontend joins
+# shared_proxy_network as marketplace-radar-web; nothing else of it is reachable.
+
+# The certificate's folder as a variable: with a variable in the path nginx reads
+# the certificate when a connection arrives, not at start-up. So nginx starts
+# before the certbot service has obtained the first certificate (until then only
+# this site's HTTPS fails), and a renewed certificate is used without a reload.
+map $ssl_server_name $marketplace_radar_cert {
+    default /etc/letsencrypt/live/${MARKETPLACE_RADAR_HOST};
+}
+
+server {
+    listen 80;
+    server_name ${MARKETPLACE_RADAR_HOST};
+
+    # Let's Encrypt checks that we hold the domain by fetching a file the certbot service puts here.
+    location /.well-known/acme-challenge/ {
+        root /var/www/acme;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${MARKETPLACE_RADAR_HOST};
+
+    ssl_certificate $marketplace_radar_cert/fullchain.pem;
+    ssl_certificate_key $marketplace_radar_cert/privkey.pem;
+    include /etc/nginx/snippets/ssl-params.conf;
+
+    resolver 127.0.0.11 valid=30s ipv6=off;
+
+    location / {
+        set $backend "${MARKETPLACE_RADAR_CONTAINER}:${MARKETPLACE_RADAR_PORT}";
+        proxy_pass http://$backend;
+        include /etc/nginx/snippets/proxy-params.conf;
+    }
+}
