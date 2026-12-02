@@ -13,10 +13,7 @@ server {
     listen 80;
     server_name ${MARKETPLACE_RADAR_HOST};
 
-    # Let's Encrypt checks that we hold the domain by fetching a file the certbot service puts here.
-    location /.well-known/acme-challenge/ {
-        root /var/www/acme;
-    }
+    include /etc/nginx/snippets/acme-challenge.conf;
 
     location / {
         return 301 https://$host$request_uri;

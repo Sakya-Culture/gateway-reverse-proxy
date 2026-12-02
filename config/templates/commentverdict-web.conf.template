@@ -1,7 +1,12 @@
 server {
     listen 80;
     server_name ${COMMENTVERDICT_WEB_HOST_1} ${COMMENTVERDICT_WEB_HOST_2};
-    return 301 https://$host$request_uri;
+
+    include /etc/nginx/snippets/acme-challenge.conf;
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
 }
 
 server {
