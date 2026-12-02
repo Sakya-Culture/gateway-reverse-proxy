@@ -1,3 +1,11 @@
+# The certificate's folder as a variable (one certificate per hostname), so
+# nginx reads the certificate when a connection arrives and uses a renewed one
+# without a reload (see README).
+map $ssl_server_name $cinekwok_cert {
+    default /etc/letsencrypt/live/${CINEKWOK_HOST};
+    www.${CINEKWOK_HOST} /etc/letsencrypt/live/www.${CINEKWOK_HOST};
+}
+
 server {
     listen 80;
     server_name ${CINEKWOK_HOST} www.${CINEKWOK_HOST};
@@ -14,8 +22,8 @@ server {
     http2 on;
     server_name ${CINEKWOK_HOST} www.${CINEKWOK_HOST};
 
-    ssl_certificate /etc/nginx/certs/cinekwok.cer;
-    ssl_certificate_key /etc/nginx/certs/cinekwok.key;
+    ssl_certificate $cinekwok_cert/fullchain.pem;
+    ssl_certificate_key $cinekwok_cert/privkey.pem;
     include /etc/nginx/snippets/ssl-params.conf;
 
     resolver 127.0.0.11 valid=30s ipv6=off;
