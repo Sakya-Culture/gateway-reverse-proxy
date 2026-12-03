@@ -31,6 +31,18 @@ server {
 
     resolver 127.0.0.11 valid=30s ipv6=off;
 
+    # The radar's MCP server (marketplace-radar-mcp, from the tracker's compose
+    # file), for Claude's web app only. The server also asks for its bearer token.
+    # The address is a variable, so nginx looks the container up per request and
+    # still starts while that container is down.
+    location = /mcp {
+        allow 160.79.104.0/21;   # Anthropic's servers, where Claude's web app calls from
+        deny all;
+        set $radar_mcp "marketplace-radar-mcp:8765";
+        proxy_pass http://$radar_mcp;
+        proxy_set_header Host $host;
+    }
+
     location / {
         set $backend "${MARKETPLACE_RADAR_CONTAINER}:${MARKETPLACE_RADAR_PORT}";
         proxy_pass http://$backend;
